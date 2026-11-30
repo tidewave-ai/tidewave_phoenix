@@ -6,7 +6,7 @@ Tidewave is the complete AI dev toolkit for full-stack Phoenix and Rails. It is 
 
 * [Tidewave IDE](https://tidewave.ai/ide): an agentic dev environment for Phoenix and Rails. Design, develop, test, and review alongside your web app in the browser. Your agent sees what you see.
 
-* [Tidewave Toolbar](https://tidewave.ai/toolbar): nspect, debug, and improve your UI with framework-aware context for your coding agent.
+* [Tidewave Toolbar](https://tidewave.ai/toolbar): inspect, debug, and improve your UI with framework-aware context for your coding agent.
 
 * [Tidewave MCP](mcp/mcp.md): connect your coding agent to your web framework, allowing it to run code, query your database, read the docs for your exact dependencies and more.
 
