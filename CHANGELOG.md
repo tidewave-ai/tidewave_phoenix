@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* Remove `execute_sql_query` tool (and the `:extra_apps` config used for repository discovery). Use `project_eval` to query the database through your Ecto repositories instead
+
 ## v0.9.2 (2026-10-27)
 
 * Avoid DNS rebinding attacks on /tidewave/connect route (CVE-2026-109823)

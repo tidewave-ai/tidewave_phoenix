@@ -31,7 +31,6 @@ Here is a baseline comparison of the tools supported by different frameworks/lan
 | `get_docs`                   | ✅      | ✅    | ✅                    |
 | `get_source_location`        | ✅      | ✅    | ✅                    |
 | `get_logs`                   | ✅      | ✅    | ✅                    |
-| `execute_sql_query`          | ✅      | ✅    |                       |
 
 You may want to nudge your coding agent into using Tidewave MCP's capabilities more frequently by using rules, so you don't need to ask explicitly each time. Each editor places those rules at different locations, so make sure to consult their documentation.
 

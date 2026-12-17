@@ -14,8 +14,7 @@ defmodule Tidewave.MCP.Handler do
     [
       Tools.Logs.tools(),
       Tools.Source.tools(),
-      Tools.Eval.tools(),
-      Tools.Ecto.tools()
+      Tools.Eval.tools()
     ]
     |> List.flatten()
   end
@@ -141,7 +140,6 @@ defmodule Tidewave.MCP.Handler do
 
           What is available and when each is relevant:
           - project_eval: run Elixir inside the running app: schemas, queries, processes, ets tables, etc. Relevant whenever you would otherwise write a script, start `mix run`, or to debug
-          - execute_sql_query: query the development database directly. Relevant when the answer is in the database (counts, rows, what a record looks like)
           - get_source_location: where a module or function, across the app and every package, including Phoenix itself. Uses runtime information, so it works even across meta-programming. Use when you know the exact name and would otherwise grep
           - get_docs: documentation for a module or function, across the app and every package, for the exact versions this app has installed
           - get_logs: the app's log output from real requests. Relevant when checking what happened during a request (the queries it ran, errors)

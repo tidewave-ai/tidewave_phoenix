@@ -6,7 +6,6 @@ Your agent will be able to use this MCP server to talk to your running Phoenix a
 
 - execute code in the context of the running app (like an IEx session for agents)
 - read the app's live logs
-- query your development database
 - get source locations of modules and functions
 - read documentation pinned to the exact hex package versions your project depends on
 
@@ -105,14 +104,6 @@ Evaluates Elixir code within your running application, giving the agent access t
 [![project_eval demo](readme/project_eval-poster.png)](https://asciinema.org/a/1260494)
 
 Your agent can use it when it would rather run code than assume behavior, grounding its next step in what the running app actually does. For example, calling a function to see what comes back or reproducing a failing code path against live app state to debug it.
-
-### `execute_sql_query`
-
-Executes a SQL query within your app's development database.
-
-[![execute_sql_query demo](readme/execute_sql_query-poster.png)](https://asciinema.org/a/1260504)
-
-Your agent can use it to run any SQL against your development database. Useful for the agent to verify the result of an action.
 
 ### `get_docs`
 
