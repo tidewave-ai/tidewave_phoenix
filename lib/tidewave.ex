@@ -224,12 +224,7 @@ defmodule Tidewave do
 
   @doc false
   def tidewave_config_meta(conn) do
-    app_paths =
-      if Code.loaded?(Mix.Project) do
-        for {app, path} <- Mix.Project.deps_paths(), into: %{}, do: {to_string(app), path}
-      else
-        %{}
-      end
+    app_paths = Map.new(Tidewave.MCP.deps_paths(), fn {app, path} -> {to_string(app), path} end)
 
     %{
       tidewave: tidewave_config(conn),
