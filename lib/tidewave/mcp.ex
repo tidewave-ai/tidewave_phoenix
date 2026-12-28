@@ -38,6 +38,11 @@ defmodule Tidewave.MCP do
   """
   def project_name, do: Application.fetch_env!(:tidewave, :project_name)
 
+  @doc """
+  Returns a map of dependency names to their paths.
+  """
+  def deps_paths, do: Application.fetch_env!(:tidewave, :deps_paths)
+
   defp maybe_silence_logs do
     if Application.get_env(:tidewave, :debug) do
       :ok
@@ -82,6 +87,16 @@ defmodule Tidewave.MCP do
             config :tidewave, :project_name, "my_project"
         """
       end
+    end
+
+    Application.put_env(:tidewave, :deps_paths, load_deps_paths())
+  end
+
+  defp load_deps_paths() do
+    if Code.loaded?(Mix.Project) and Process.whereis(Mix.ProjectStack) != nil do
+      Mix.Project.deps_paths()
+    else
+      %{}
     end
   end
 end

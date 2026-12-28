@@ -63,7 +63,7 @@ defmodule Tidewave.MCP.Tools.Source do
       %{"reference" => "dep:" <> package} ->
         path =
           try do
-            Mix.Project.deps_paths()[String.to_existing_atom(package)]
+            MCP.deps_paths()[String.to_existing_atom(package)]
           rescue
             _ -> nil
           end
