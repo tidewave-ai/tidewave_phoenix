@@ -48,6 +48,12 @@ defmodule Tidewave.BrowserSessionsTest do
     end
   end
 
+  # The registry removes dead clients asynchronously, so clients from
+  # a previous test may still be listed.
+  setup do
+    wait_until(fn -> BrowserSessions.list_clients() == [] end)
+  end
+
   describe "register_client/2" do
     test "registers and is discoverable" do
       pid = start_supervised!({TestClient, test: self(), name: "nice-cactus"})
@@ -154,14 +160,23 @@ defmodule Tidewave.BrowserSessionsTest do
     end
 
     test "returns the first reply and passes a nil sid" do
-      start_supervised!(
-        {TestClient,
-         test: self(),
-         name: "first-robin",
-         behavior: fn sid, _name, _input ->
-           %{"text" => "from #{sid || "handshake"}", "isError" => false, "sid" => "first-robin#1"}
-         end}
-      )
+      pid =
+        start_supervised!(
+          {TestClient,
+           test: self(),
+           name: "first-robin",
+           behavior: fn sid, _name, _input ->
+             %{
+               "text" => "from #{sid || "handshake"}",
+               "isError" => false,
+               "sid" => "first-robin#1"
+             }
+           end}
+        )
+
+      receive do
+        {:ready, ^pid} -> :ok
+      end
 
       assert {:ok, %{"text" => "from handshake", "sid" => "first-robin#1"}} =
                BrowserSessions.broadcast_run("browser_eval", %{code: ""}, 1_000)
