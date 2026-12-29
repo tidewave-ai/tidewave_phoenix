@@ -43,6 +43,14 @@ defmodule Tidewave.MCP do
   """
   def deps_paths, do: Application.fetch_env!(:tidewave, :deps_paths)
 
+  @doc """
+  Returns the apps of the current project, which are the child apps in an umbrella.
+
+  Computed once on boot, because the code reloader temporarily changes the
+  current Mix project while compiling path dependencies.
+  """
+  def project_apps, do: Application.fetch_env!(:tidewave, :project_apps)
+
   defp maybe_silence_logs do
     if Application.get_env(:tidewave, :debug) do
       :ok
@@ -90,13 +98,29 @@ defmodule Tidewave.MCP do
     end
 
     Application.put_env(:tidewave, :deps_paths, load_deps_paths())
+    Application.put_env(:tidewave, :project_apps, load_project_apps())
   end
 
   defp load_deps_paths() do
-    if Code.loaded?(Mix.Project) and Process.whereis(Mix.ProjectStack) != nil do
-      Mix.Project.deps_paths()
-    else
-      %{}
+    if mix_started?(), do: Mix.Project.deps_paths(), else: %{}
+  end
+
+  # This is the same code ecto uses to find repos for tasks like mix ecto.migrate
+  # https://github.com/elixir-ecto/ecto/blob/cd0f70b4cdd949767ea7cbe7d635e70917384b38/lib/mix/ecto.ex#L24-L52
+  defp load_project_apps() do
+    cond do
+      not mix_started?() ->
+        []
+
+      apps_paths = Mix.Project.apps_paths() ->
+        Enum.filter(Mix.Project.deps_apps(), &is_map_key(apps_paths, &1))
+
+      true ->
+        List.wrap(Mix.Project.config()[:app])
     end
+  end
+
+  defp mix_started?() do
+    Code.loaded?(Mix.Project) and Process.whereis(Mix.ProjectStack) != nil
   end
 end
