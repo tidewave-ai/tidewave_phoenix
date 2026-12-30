@@ -82,19 +82,31 @@ defmodule Tidewave.MCP.Stdio do
     url = ~c"http://127.0.0.1:#{port}/tidewave/mcp"
     headers = [{~c"content-type", ~c"application/json"}]
     request = {url, headers, ~c"application/json", Jason.encode!(message)}
+    id = message["id"]
 
     case :httpc.request(:post, request, [], body_format: :binary) do
-      {:ok, {{_http_version, _status, _reason_phrase}, _headers, body}} ->
-        {:reply, Jason.decode!(body)}
+      {:ok, {{_http_version, status, _reason_phrase}, _headers, body}} ->
+        case Jason.decode(body) do
+          {:ok, %{"jsonrpc" => "2.0", "id" => ^id} = response}
+          when is_map_key(response, "result") or is_map_key(response, "error") ->
+            {:reply, response}
+
+          _ ->
+            proxy_error(id, "invalid MCP response from port #{port} (HTTP #{status})")
+        end
 
       {:error, reason} ->
-        {:error,
-         %{
-           jsonrpc: "2.0",
-           id: message["id"],
-           error: %{code: -32603, message: "Failed to proxy request: #{inspect(reason)}"}
-         }}
+        proxy_error(id, inspect(reason))
     end
+  end
+
+  defp proxy_error(id, reason) do
+    {:error,
+     %{
+       jsonrpc: "2.0",
+       id: id,
+       error: %{code: -32603, message: "Failed to proxy request: #{reason}"}
+     }}
   end
 
   defp write_result(:notification, _stdio), do: :ok
