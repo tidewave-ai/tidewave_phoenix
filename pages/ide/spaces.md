@@ -4,25 +4,19 @@ Spaces allows you to connect a single Tidewave IDE tab to multiple web applicati
 
 <img src="assets/spaces-idle.png" alt="Spaces, all idle" width="300px">
 
+The agents themselves can start new spaces via the `new_space` tool. The agent can also give a prompt when creating a new space, allowing the agents to automate and distribute work.
+
 ## Use cases
 
-Today, developers who want to run multiple coding agents at once in the same application, have different choices available to them:
+You can use spaces to:
 
-* They can clone their repositories to different directories and alternate between them
+* Work with Git worktrees: ask your agent to "create a new worktree and run it in a new space". The agent will configure your application, set up a Git worktree, and start a new space automatically. You can swap spaces in the sidebar. If you use custom tools such as [worktrunk](https://worktrunk.dev/) to manage Git worktree, simply instruct your agent to use them in your AGENTS.md and they should take care of the rest
 
-* They can use tools such as [worktrunk](https://worktrunk.dev/) to create and manage Git worktrees
+* Automate workflows: ask your agent to "get the five most recent issues from GitHub and start a new space in a worktree with their prompt pointing to each respective issue". You can also ask your coding agent to use a particular coding agent or model when it spawns new spaces
 
-* They can use multiple containers, either local via Docker or remotely
+* Manage multiple containers: run your application within Docker (or similar container stacks) and manage them from the same Tidewave IDE instance, as long as they are exposed as a local port. See [Tidewave IDE's Remote Access](remote_access.md) to learn more
 
-Our goal with Spaces is not to prescribe a given workflow, rather integrate with your existing practices. For example:
-
-* You can clone your web app to three different directories, run each of them on a separate port, such as 4000, 4001, and 4002, and connect Tidewave IDE to each. No worktrees or additional tools needed.
-
-* You can use `worktrunk` to automatically configure worktrees and spawn a web server on a different port for each of them. Then connect Tidewave IDE to it.
-
-* For containers, either local or remote, you can use [Tidewave IDE's Remote Access](remote_access.md)
-
-All Tidewave IDE needs is the port your web application is running on and you are good to go.
+There are other exciting ways you can use spaces. Ask your coding agent for different ideas specific to your application and workflow.
 
 ## Status indicators
 
