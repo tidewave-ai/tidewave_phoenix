@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## v0.9.3 (2026-12-30)
 
+* Keep the stdio proxy alive after a non-MCP upstream response
+* Cache dependencies to avoid Mix traversal errors under certain scenarios
 * Remove `execute_sql_query` tool (and the `:extra_apps` config used for repository discovery). Use `project_eval` to query the database through your Ecto repositories instead
 
 ## v0.9.2 (2026-10-27)
