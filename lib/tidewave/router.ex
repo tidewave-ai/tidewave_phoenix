@@ -12,7 +12,6 @@ defmodule Tidewave.Router do
   plug(:check_origin)
   plug(:dispatch)
 
-  @allowed_upload_content_types ["image/png", "image/jpeg", "video/webm"]
   @allowed_upload_types ["screenshot", "recording"]
 
   get "/" do
@@ -281,14 +280,19 @@ defmodule Tidewave.Router do
       tmp_dir = conn.private.tidewave_config.tmp_dir
       create_upload_dir!(tmp_dir, type)
       dest = upload_path(tmp_dir, type, upload.filename)
-      File.cp!(upload.path, dest)
 
-      conn
-      |> put_resp_content_type("application/json")
-      |> send_resp(
-        200,
-        Jason.encode_to_iodata!(%{status: "ok", path: dest})
-      )
+      case copy_upload_exclusive(upload.path, dest) do
+        :ok ->
+          conn
+          |> put_resp_content_type("application/json")
+          |> send_resp(
+            200,
+            Jason.encode_to_iodata!(%{status: "ok", path: dest})
+          )
+
+        {:error, :already_exists} ->
+          send_resp(conn, 409, "Conflict: file already exists")
+      end
     else
       _ ->
         conn
@@ -324,13 +328,81 @@ defmodule Tidewave.Router do
   defp folder_for_type("screenshot"), do: "screenshots"
   defp folder_for_type("recording"), do: "recordings"
 
-  defp is_allowed_content_type?(%Plug.Upload{content_type: content_type, path: path}) do
+  defp copy_upload_exclusive(source, destination) do
+    case File.open(destination, [:write, :exclusive, :binary]) do
+      {:ok, destination_io} ->
+        try do
+          case File.open(source, [:read, :binary]) do
+            {:ok, source_io} ->
+              try do
+                case copy_upload_data(source_io, destination_io) do
+                  :ok ->
+                    :ok
+
+                  {:error, reason} ->
+                    raise File.Error, reason: reason, action: "copy", path: source
+                end
+              after
+                File.close(source_io)
+              end
+
+            {:error, reason} ->
+              raise File.Error, reason: reason, action: "open", path: source
+          end
+        rescue
+          exception ->
+            File.rm(destination)
+            reraise exception, __STACKTRACE__
+        after
+          File.close(destination_io)
+        end
+
+      {:error, :eexist} ->
+        {:error, :already_exists}
+
+      {:error, reason} ->
+        raise File.Error, reason: reason, action: "open", path: destination
+    end
+  end
+
+  defp copy_upload_data(source_io, destination_io) do
+    case IO.binread(source_io, 64 * 1024) do
+      :eof ->
+        :ok
+
+      {:error, reason} ->
+        {:error, reason}
+
+      data ->
+        case IO.binwrite(destination_io, data) do
+          :ok -> copy_upload_data(source_io, destination_io)
+          {:error, reason} -> {:error, reason}
+        end
+    end
+  end
+
+  defp is_allowed_content_type?(%Plug.Upload{content_type: content_type, path: path})
+       when is_binary(content_type) do
     # video/webm;codecs=vp9 -> we are only interested in video/webm
     [ct | _] = String.split(content_type, ";")
-    file = File.open!(path, [:binary, :raw])
-    magic_bytes = IO.binread(file, 128)
-    File.close(file)
 
-    ct in @allowed_upload_content_types and Tidewave.MagicBytes.type(magic_bytes) != :unknown
+    with expected_type when not is_nil(expected_type) <- expected_magic_type(ct),
+         {:ok, file} <- File.open(path, [:binary, :raw]) do
+      try do
+        magic_bytes = IO.binread(file, 128)
+        Tidewave.MagicBytes.type(magic_bytes) == expected_type
+      after
+        File.close(file)
+      end
+    else
+      _ -> false
+    end
   end
+
+  defp is_allowed_content_type?(_), do: false
+
+  defp expected_magic_type("image/png"), do: :png
+  defp expected_magic_type("image/jpeg"), do: :jpg
+  defp expected_magic_type("video/webm"), do: :webm
+  defp expected_magic_type(_), do: nil
 end

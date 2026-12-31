@@ -352,6 +352,29 @@ defmodule TidewaveTest do
       assert conn.status == 400
       assert conn.resp_body == "Bad Request: missing or invalid file parameter"
     end
+
+    test "requires the content type to match the file magic bytes" do
+      conn = router_upload_conn("screenshot.png", valid_jpg(), "image/png")
+
+      assert conn.status == 400
+      assert conn.resp_body == "Bad Request: missing or invalid file parameter"
+    end
+
+    test "does not overwrite an existing upload" do
+      tmp_dir =
+        Path.join(System.tmp_dir!(), "tidewave-upload-#{System.unique_integer([:positive])}")
+
+      on_exit(fn -> File.rm_rf!(tmp_dir) end)
+
+      first = router_upload_conn("same.jpg", valid_jpg(), "image/jpeg", tmp_dir)
+      second_contents = <<0xFF, 0xD8, 0xFF, 0xE0, "JFIF-second", 0xFF, 0xD9>>
+      second = router_upload_conn("same.jpg", second_contents, "image/jpeg", tmp_dir)
+
+      assert first.status == 200
+      assert second.status == 409
+      assert second.resp_body == "Conflict: file already exists"
+      assert File.read!(Path.join(tmp_dir, "tidewave/screenshots/same.jpg")) == valid_jpg()
+    end
   end
 
   describe "clear_logs/0" do
@@ -382,7 +405,12 @@ defmodule TidewaveTest do
     end
   end
 
-  defp router_upload_conn(filename, file_contents \\ valid_jpg()) do
+  defp router_upload_conn(
+         filename,
+         file_contents \\ valid_jpg(),
+         content_type \\ "image/jpeg",
+         tmp_dir \\ "tmp"
+       ) do
     upload_source = Path.join(System.tmp_dir!(), "tidewave-upload-source")
     File.write!(upload_source, file_contents)
 
@@ -391,10 +419,10 @@ defmodule TidewaveTest do
       "file" => %Plug.Upload{
         path: upload_source,
         filename: filename,
-        content_type: "image/jpeg"
+        content_type: content_type
       }
     })
-    |> put_private(:tidewave_config, Tidewave.init([]))
+    |> put_private(:tidewave_config, Tidewave.init(tmp_dir: tmp_dir))
     |> Tidewave.Router.call([])
   end
 
